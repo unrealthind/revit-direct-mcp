@@ -37,7 +37,7 @@ public class App : IExternalApplication
             application.Idling += RibbonVisuals.Idle;
             Button(panel, dll, "McpStatus", "MCP\nStatus", typeof(StatusCommand),
                 "Shows the bridge state. One Revit session can listen at a time.");
-            Button(panel, dll, "PairDirect", "Pair\nAgent", typeof(PairDirect), "Allow the local agent to pair once in 90 seconds. Editing stays off.");
+            Button(panel, dll, "PairDirect", "Pair\nAgent", typeof(PairDirect), "Allow the configured agent to pair once in 90 seconds. Editing stays off.");
             Button(panel, dll, "DisconnectDirect", "Disconnect", typeof(DisconnectDirect), "Revoke pairing and editing.");
             Button(panel, dll, "McpAllow", "Allow\nEditing", typeof(AllowCommand),
                 "Enable agent editing. Sensitive actions still require confirmation.");
@@ -118,7 +118,7 @@ public class PairDirect : IExternalCommand {
         WriteGate.Revoke("New pairing");
         BridgeServer.Arm();
         RibbonVisuals.Refresh();
-        TaskDialog.Show("Revit Direct", "Pairing open to the local computer for 90 seconds. Editing is off. Close this dialog now.");
+        TaskDialog.Show("Revit Direct",  $"Pairing open to {BridgeServer.PeerLabel} for 90 seconds. Editing is off. Close this dialog now.");
         return Result.Succeeded;
     }
 }

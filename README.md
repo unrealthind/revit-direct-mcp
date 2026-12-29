@@ -1,4 +1,4 @@
-# Revit Direct MCP · D4.1
+# Revit Direct MCP · D4.1.1
 
 Inspect a Revit 2025 model, capture a plan or sheet, and compare the result after a change. The C# add-in runs inside Revit. A Python server exposes the tools to an MCP client over stdio.
 
@@ -8,7 +8,7 @@ Inspect a Revit 2025 model, capture a plan or sheet, and compare the result afte
 
 ## Try it locally
 
-This public build is **loopback only**. Run both parts on one trusted Windows computer. Do not expose port 56742 to a network. Other local processes could claim an open pairing window. Start with a disposable model and keep editing off.
+The default build is **loopback only**. For an explicitly configured private build see [local releases](RELEASE.md). Run both parts on one trusted Windows computer. Do not expose port 56742 to a network. Other local processes could claim an open pairing window. Start with a disposable model and keep editing off.
 
 1. Install Revit 2025, the .NET 8 SDK and Python 3.12 or newer. Close Revit. The project expects Revit under the standard Autodesk installation directory. For a custom install pass `-p:RevitDir=` with the folder containing both Revit API assemblies and a trailing directory separator.
 2. From the repository root in PowerShell:

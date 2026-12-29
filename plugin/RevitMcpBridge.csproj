@@ -30,6 +30,13 @@
     <AddinDir>$(APPDATA)\Autodesk\Revit\Addins\$(RevitYear)\</AddinDir>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <DefineConstants Condition="'$(PrivateTailnet)'=='true'">$(DefineConstants);PRIVATE_TAILNET</DefineConstants>
+    <OutputPath Condition="'$(PrivateTailnet)'=='true'">bin/private/$(RevitYear)/</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../VERSION" LogicalName="RevitDirect.VERSION" />
+  </ItemGroup>
   <PropertyGroup Condition="'$(TargetFramework)'!='net48'">
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>

@@ -4,6 +4,8 @@ obj/
 __pycache__/
 *.pyc
 local.props
+*.settings
+dist/
 *.dll
 *.pdb
 *.zip

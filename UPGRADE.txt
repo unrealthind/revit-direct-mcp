@@ -1,0 +1,8 @@
+Revit Direct MCP — Revit 2025 | PolyForm Noncommercial | see LICENSE.md
+Save your work and exit all Revit sessions. Back up the previous DLL and any settings outside Addins.
+Extract the archive. In %APPDATA%\Autodesk\Revit\Addins\2025\RevitMcpBridge replace RevitMcpBridge.dll. Keep the existing .addin manifest.
+For PRIVATE only: also put revit-direct.settings beside the DLL. Keep it private. Start Tailscale before Revit. A missing or invalid settings file stops this listener; there is no fallback to localhost. Keep the agent host on the same configuration. No Windows Python required.
+On the PRIVATE agent host, set REVIT_DIRECT_CONFIG to the absolute path of the same revit-direct.settings before starting the new connector. The previous D4 connector requires its original host addresses and default port 56742.
+For LOCAL only: run both programs on this computer. Unset REVIT_DIRECT_CONFIG before starting the connector. The LOCAL DLL ignores the settings file.
+Restart Revit, verify version and endpoint with the status button, open a disposable copy and leave editing OFF. Click Pair Agent and dismiss the dialog. Check identity, list views, capture sheet, plan and 3D, check active view and modified state. Do not grant edits just to pair.
+Rollback: close Revit, restore the prior DLL and matching connector. Older D4.1 ignores the settings file.

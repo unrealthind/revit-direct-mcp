@@ -2,7 +2,8 @@ import socket,json,sys,re,threading
 from mcp.server.fastmcp import FastMCP
 import bridge_client as bc
 mcp=FastMCP('Revit Direct 2025')
-peer=('127.0.0.1',56742)
+from endpoint import HOST, PORT
+peer=(HOST,PORT)
 conn=None
 lock=threading.RLock()
 import catalog as cat

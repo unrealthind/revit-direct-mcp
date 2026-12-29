@@ -11,7 +11,8 @@ from __future__ import annotations
 
 import os
 
-BRIDGE_VERSION = "0.67.1-D4.1"   # keep plugin/BridgeInfo.cs in step; the tests check it
+from pathlib import Path
+BRIDGE_VERSION = '0.67.1-D' + (Path(__file__).resolve().parents[1]/'VERSION').read_text(encoding='ascii').strip()
 
 Entry = tuple[str, dict[str, str]]
 Group = dict[str, Entry]

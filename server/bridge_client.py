@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import socket
+from endpoint import HOST
 import time
 import uuid
 from collections import deque
@@ -115,7 +116,7 @@ def pid_alive(pid: int) -> bool:
 def listening(conn: Connection) -> bool:
     """A TCP connect, not a ping: the add-in accepts connections even while Revit is busy with a long command."""
     try:
-        with socket.create_connection(("127.0.0.1", conn.port), timeout=0.5):
+        with socket.create_connection((HOST, conn.port), timeout=0.5):
             return True
     except OSError:
         return False
@@ -266,7 +267,7 @@ def _send_cancel(target: Connection, of: str) -> None:
     """Tell the add-in to stop a long read. Answered off Revit's main thread; best effort, never raises."""
     request = {"id": uuid.uuid4().hex, "token": target.token, "method": "cancel", "params": {"of": of}}
     try:
-        with socket.create_connection(("127.0.0.1", target.port), timeout=3) as sock:
+        with socket.create_connection((HOST, target.port), timeout=3) as sock:
             sock.settimeout(3)
             sock.sendall((json.dumps(request) + "\n").encode("utf-8"))
             sock.recv(65536)
@@ -329,7 +330,7 @@ def _call(method: str, params: dict[str, Any] | None, timeout: float, connection
         return BridgeError(detail)
 
     try:
-        with socket.create_connection(("127.0.0.1", target.port), timeout=5) as sock:
+        with socket.create_connection((HOST, target.port), timeout=5) as sock:
             sock.settimeout(timeout)
             checkpoint()
             if edit:

@@ -1,9 +1,9 @@
-import asyncio,json,sys
+import asyncio,json,sys,os
 from pathlib import Path
 from mcp import ClientSession,StdioServerParameters
 from mcp.client.stdio import stdio_client
 async def run():
-    async with stdio_client(StdioServerParameters(command=sys.executable,args=[str(Path(__file__).parent/'server/direct.py')])) as (r,w),ClientSession(r,w) as s:
+    async with stdio_client(StdioServerParameters(command=sys.executable,env={k:os.environ[k] for k in ('REVIT_DIRECT_CONFIG',) if k in os.environ},args=[str(Path(__file__).parent/'server/direct.py')])) as (r,w),ClientSession(r,w) as s:
         await s.initialize()
         print([t.name for t in (await s.list_tools()).tools],flush=True)
         while True:

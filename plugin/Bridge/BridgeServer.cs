@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 
 namespace RevitMcpBridge;
 
-// Single-session loopback transport; pairing material lives only in memory.
+// Single-session pinned transport; pairing material lives only in memory.
 internal static class BridgeServer
 {
     // How long a request may WAIT for Revit's main thread. Once a handler has started it is never abandoned,
@@ -23,6 +23,8 @@ internal static class BridgeServer
         using (var p = Process.GetCurrentProcess()) return p.Id;
     }
 
+    private static Endpoint endpoint;
+    internal static string PeerLabel => endpoint?.Peer.ToString() ?? "offline";
     private static TcpListener _listener;
     private static volatile bool _running;
     private static readonly DirectGate Gate = new();
@@ -39,7 +41,8 @@ internal static class BridgeServer
         Gate.Reset();
         _revitVersion = revitVersion;
         _startedUtc = DateTime.UtcNow;
-        var listener = new TcpListener(IPAddress.Parse(DirectGate.Local), DirectGate.Port);
+        endpoint = Endpoint.Load();
+        var listener = new TcpListener(endpoint.Local, endpoint.Port);
         listener.ExclusiveAddressUse = true;
         listener.Start();
         _listener = listener;
@@ -54,8 +57,8 @@ internal static class BridgeServer
         try { _listener?.Stop(); } catch { }
         _listener = null;
     }
-    public static string Describe() => !Running ? "Not listening. Check loopback and close any second Revit session." :
-        $"Revit Direct 2025 / D4.1 on {DirectGate.Local}:{Port}\nOnly {DirectGate.Peer} • {Gate.State}\nEditing: {(WriteGate.Granted ? "allowed" : "off")}";
+    public static string Describe() => !Running ? "Not listening. Check bridge configuration and close any second Revit session." :
+        $"Revit Direct 2025 / {BridgeInfo.Version} on {endpoint.Local}:{Port}\nOnly {PeerLabel} • {Gate.State}\nEditing: {(WriteGate.Granted ? "allowed" : "off")}";
 
     private const int MaxAcceptFailures = 50;   // in a row
 
@@ -69,7 +72,7 @@ internal static class BridgeServer
             try
             {
                 client = listener.AcceptTcpClient();
-                if (client.Client.RemoteEndPoint is not IPEndPoint ep || !DirectGate.Accept(ep.Address)) { client.Dispose(); continue; }
+                if (client.Client.RemoteEndPoint is not IPEndPoint ep || !endpoint.Peer.Equals(ep.Address)) { client.Dispose(); continue; }
                 failures = 0;
             }
             catch (SocketException ex) when (_running && failures < MaxAcceptFailures)
