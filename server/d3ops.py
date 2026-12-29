@@ -1,0 +1,1 @@
+extra={'solid_polygon_create':('Solid filled detail region with thin edges',{'view?':'View name or ID','boundary':'Ordered XY corners in batch units','color':'RGB array'}),'category_visibility':('Set a category on the specified independent active view',{'view_id':'ID as string','category':'Revit display name','hidden':'boolean'})}

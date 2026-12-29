@@ -1,0 +1,132 @@
+using Autodesk.Revit.Attributes;
+
+namespace RevitMcpBridge;
+
+/// <summary>
+/// Entry point. Revit calls OnStartup on its main thread when the add-in is loaded and OnShutdown on exit.
+/// </summary>
+public class App : IExternalApplication
+{
+    public Result OnStartup(UIControlledApplication application)
+    {
+        try
+        {
+            MainThread.Init();
+            BridgeServer.Start(application.ControlledApplication.VersionNumber);
+        }
+        catch (Exception ex)
+        {
+            BridgeServer.Stop();
+            MainThread.Shutdown();
+            TaskDialog.Show("Revit MCP bridge", "The bridge failed to start: " + ex.Message);
+            // Still create ribbon controls for status retry.
+        }
+
+        try { Provenance.Register(application.ActiveAddInId); }
+        catch (Exception ex) { Audit.Write("provenance_not_registered", new { error = ex.Message }); }   // edits still work, unstamped
+
+        try { Guards.Register(application); }
+        catch (Exception ex) { Audit.Write("guards_not_registered", new { error = ex.Message }); }
+        try { Activity.Register(application); }
+        catch (Exception ex) { Audit.Write("activity_pane_not_registered", new { error = ex.Message }); }
+
+        try
+        {
+            string dll = typeof(App).Assembly.Location;
+            var panel = application.CreateRibbonPanel("MCP Bridge");   // on the Add-Ins tab
+            application.Idling += RibbonVisuals.Idle;
+            Button(panel, dll, "McpStatus", "MCP\nStatus", typeof(StatusCommand),
+                "Shows the bridge state. One Revit session can listen at a time.");
+            Button(panel, dll, "PairDirect", "Pair\nAgent", typeof(PairDirect), "Allow the local agent to pair once in 90 seconds. Editing stays off.");
+            Button(panel, dll, "DisconnectDirect", "Disconnect", typeof(DisconnectDirect), "Revoke pairing and editing.");
+            Button(panel, dll, "McpAllow", "Allow\nEditing", typeof(AllowCommand),
+                "Enable agent editing. Sensitive actions still require confirmation.");
+            Button(panel, dll, "McpRevoke", "Stop\nEditing", typeof(RevokeCommand),
+                "Disable editing. Keep the agent paired for reading.");
+            Button(panel, dll, "McpActivity", "MCP\nActivity", typeof(ActivityCommand),
+                "Show or hide the MCP Activity pane: what the AI assistant did in this session, newest first.");
+        }
+        catch { /* the buttons are a convenience; the bridge works without them */ }
+        return Result.Succeeded;
+    }
+
+    private static void Button(RibbonPanel panel, string dll, string name, string text, Type command, string tip)
+    {
+        var data = new PushButtonData(name, text, dll, command.FullName) { ToolTip = tip };
+        var button = (PushButton)panel.AddItem(data);
+        RibbonVisuals.Attach(name,button);
+    }
+
+    public Result OnShutdown(UIControlledApplication application)
+    {
+        application.Idling -= RibbonVisuals.Idle;
+        BridgeServer.Stop();
+        MainThread.Shutdown();
+        return Result.Succeeded;
+    }
+}
+
+[Transaction(TransactionMode.Manual)]
+public class StatusCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+    {
+        string note = "";
+        if (!BridgeServer.Running)
+        {
+            // The bridge stopped (its listener failed): start it again here instead of needing a Revit restart.
+            try
+            {
+                BridgeServer.Start(commandData.Application.Application.VersionNumber);
+                Audit.Write("bridge_restarted", new { by = "MCP Status button" });
+                note = "\n\nThe bridge had stopped and was started again.";
+            }
+            catch (Exception ex) { note = "\n\nThe bridge had stopped and could not be started again: " + ex.Message; }
+        }
+        TaskDialog.Show("Revit MCP bridge", BridgeServer.Describe() + note);
+        return Result.Succeeded;
+    }
+}
+
+[Transaction(TransactionMode.Manual)]
+public class AllowCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+    {
+        WriteGate.Grant("Allow Editing button");
+        RibbonVisuals.Refresh();
+        TaskDialog.Show("Revit MCP bridge", "The AI assistant may now edit models in this Revit session.\nPress Stop Editing to switch it off.");
+        return Result.Succeeded;
+    }
+}
+
+[Transaction(TransactionMode.Manual)]
+public class RevokeCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+    {
+        WriteGate.Revoke("Stop Editing button");
+        RibbonVisuals.Refresh();
+        TaskDialog.Show("Revit MCP bridge", "Editing by the AI assistant is switched off. Reading still works.");
+        return Result.Succeeded;
+    }
+}
+[Transaction(TransactionMode.Manual)]
+public class PairDirect : IExternalCommand {
+    public Result Execute(ExternalCommandData data, ref string message, ElementSet elements) {
+        if (!BridgeServer.Running) { TaskDialog.Show("Revit Direct", "Click the status indicator to retry first."); return Result.Cancelled; }
+        WriteGate.Revoke("New pairing");
+        BridgeServer.Arm();
+        RibbonVisuals.Refresh();
+        TaskDialog.Show("Revit Direct", "Pairing open to the local computer for 90 seconds. Editing is off. Close this dialog now.");
+        return Result.Succeeded;
+    }
+}
+[Transaction(TransactionMode.Manual)]
+public class DisconnectDirect : IExternalCommand {
+    public Result Execute(ExternalCommandData data, ref string message, ElementSet elements) {
+        BridgeServer.Disconnect(); WriteGate.Revoke("Disconnected");
+        RibbonVisuals.Refresh();
+        TaskDialog.Show("Revit Direct", "Disconnected. New requests blocked."); return Result.Succeeded;
+    }
+}
